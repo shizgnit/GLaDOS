@@ -5,7 +5,14 @@ DOMAIN = "glados_memory"
 # The memory file lives on the Mac host; this integration runs inside the
 # HAOS VM and fetches it over HTTP (QEMU SLIRP: 10.0.2.2 -> host loopback).
 MEMORY_URL = "http://10.0.2.2:20209/memory.md"
+ENTRIES_URL = "http://10.0.2.2:20209/entries"
 FETCH_TIMEOUT_S = 5
+
+# Services exposed by the integration (memory editor on the dashboard).
+SERVICE_ADD = "add_entry"
+SERVICE_REMOVE = "remove_entry"
+SERVICE_UPDATE = "update_entry"
+SERVICE_REFRESH = "refresh"
 
 # Unique id of the auto-created config entry.
 AUTO_SETUP_UNIQUE_ID = "glados-memory"

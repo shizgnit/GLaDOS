@@ -15,10 +15,17 @@ import asyncio
 import logging
 
 from homeassistant.config_entries import SOURCE_SYSTEM, ConfigEntry
-from homeassistant.core import HomeAssistant, callback
+from homeassistant.core import HomeAssistant, ServiceCall, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.typing import ConfigType
 
-from .const import DOMAIN
+from .const import (
+    DOMAIN,
+    SERVICE_ADD,
+    SERVICE_REFRESH,
+    SERVICE_REMOVE,
+    SERVICE_UPDATE,
+)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -31,6 +38,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Set up the integration: ensure a config entry exists, then wire."""
     hass.async_create_task(_auto_setup_entry(hass))
     hass.async_create_task(_ensure_prompt_wiring(hass))
+    await _async_setup_services(hass)
     return True
 
 
@@ -41,6 +49,70 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     return await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
+
+
+# --- memory editor services (used by the GLaDOS dashboard card) ----------------
+
+
+async def _async_setup_services(hass: HomeAssistant) -> None:
+    """Register add/remove/update/refresh services for the memory file."""
+
+    async def _call_memory_server(action: str, **fields) -> list[dict]:
+        """POST an action to the host memory server; return new entries."""
+        import aiohttp
+
+        from .const import ENTRIES_URL
+
+        payload: dict = {"action": action}
+        payload.update({k: v for k, v in fields.items() if v is not None})
+        try:
+            timeout = aiohttp.ClientTimeout(total=10)
+            async with aiohttp.ClientSession(timeout=timeout) as session:
+                async with session.post(ENTRIES_URL, json=payload) as resp:
+                    data = await resp.json(content_type=None)
+        except Exception as err:  # noqa: BLE001
+            raise HomeAssistantError(
+                f"memory server unreachable: {err}"
+            ) from err
+        if resp.status != 200:
+            raise HomeAssistantError(
+                f"memory server error ({resp.status}): {data.get('error', '?')}"
+            )
+        return data.get("entries", [])
+
+    async def _handle_add(call: ServiceCall) -> None:
+        await _call_memory_server(
+            "add", text=call.data.get("text"), category=call.data.get("category")
+        )
+        await _async_refresh_sensor(hass)
+
+    async def _handle_remove(call: ServiceCall) -> None:
+        await _call_memory_server("remove", index=call.data.get("index"))
+        await _async_refresh_sensor(hass)
+
+    async def _handle_update(call: ServiceCall) -> None:
+        await _call_memory_server(
+            "update",
+            index=call.data.get("index"),
+            text=call.data.get("text"),
+            category=call.data.get("category"),
+        )
+        await _async_refresh_sensor(hass)
+
+    async def _handle_refresh(call: ServiceCall) -> None:
+        await _async_refresh_sensor(hass)
+
+    hass.services.async_register(DOMAIN, SERVICE_ADD, _handle_add)
+    hass.services.async_register(DOMAIN, SERVICE_REMOVE, _handle_remove)
+    hass.services.async_register(DOMAIN, SERVICE_UPDATE, _handle_update)
+    hass.services.async_register(DOMAIN, SERVICE_REFRESH, _handle_refresh)
+
+
+async def _async_refresh_sensor(hass: HomeAssistant) -> None:
+    """Re-run the sensor's update right after a write (best effort)."""
+    sensor = hass.data.get(DOMAIN, {}).get("sensor")
+    if sensor is not None:
+        await sensor.async_update()
 
 
 @callback

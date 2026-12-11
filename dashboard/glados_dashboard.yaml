@@ -1,0 +1,30 @@
+#
+# GLaDOS dashboard (YAML mode) — registered via the `lovelace:` section
+# in configuration.yaml (dashboards.glados.filename).
+#
+title: GLaDOS
+views:
+  - title: Status
+    path: status
+    icon: mdi:robot
+    cards:
+      - type: entities
+        title: Voice pipeline
+        show_state_color: true
+        entities:
+          - wake_word.openwakeword
+          - stt.faster_whisper
+          - tts.omnivoice
+          - conversation.qwen_qwen3_5_4b
+          - sensor.glados_memory
+      - type: logbook
+        title: Prompt / action history
+        hours_to_show: 24
+        entities:
+          - conversation.qwen_qwen3_5_4b
+          - wake_word.openwakeword
+  - title: Memory
+    path: memory
+    icon: mdi:brain
+    cards:
+      - type: custom:glados-memory-card
