@@ -1,0 +1,13 @@
+{
+  "domain": "glados_memory",
+  "name": "GLaDOS Memory",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/codeneko/glados",
+  "integration_type": "service",
+  "iot_class": "local_polling",
+  "requirements": [],
+  "single_config_entry": false,
+  "version": "1.1.0"
+}

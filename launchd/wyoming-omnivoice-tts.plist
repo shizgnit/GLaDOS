@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>Label</key>
+    <string>wyoming-omnivoice-tts</string>
+    <key>ProgramArguments</key>
+    <array>
+        <string>/Users/codeneko/homeassistant/voice/venv/bin/wyoming-piper</string>
+        <string>--backend</string>
+        <string>omnivoice</string>
+        <string>--uri</string>
+        <string>tcp://127.0.0.1:10205</string>
+        <string>--data-dir</string>
+        <string>/Users/codeneko/homeassistant/voice/models</string>
+        <string>--download-dir</string>
+        <string>/Users/codeneko/homeassistant/voice/models/hf-cache</string>
+        <string>--omnivoice-ref-dir</string>
+        <string>/Users/codeneko/homeassistant/voice/models/glados_ref</string>
+        <string>--omnivoice-steps</string>
+        <string>32</string>
+        <string>--omnivoice-checkpoint</string>
+        <string>/Users/codeneko/git/glados-tts-build-kit/data/omni/exp_finetune/checkpoint-10000</string>
+    </array>
+    <key>WorkingDirectory</key>
+    <string>/Users/codeneko/homeassistant/voice</string>
+    <key>ProcessType</key>
+    <string>Interactive</string>
+    <key>RunAtLoad</key>
+    <true/>
+    <key>KeepAlive</key>
+    <dict>
+        <key>SuccessfulExit</key>
+        <false/>
+    </dict>
+    <key>StandardOutPath</key>
+    <string>/Users/codeneko/homeassistant/voice/logs/omnivoice.log</string>
+    <key>StandardErrorPath</key>
+    <string>/Users/codeneko/homeassistant/voice/logs/omnivoice.err.log</string>
+</dict>
+</plist>
