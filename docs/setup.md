@@ -3,11 +3,19 @@
 All services are macOS **launchd** agents in `~/Library/LaunchAgents/` (auto-start at
 login, auto-restart on crash).
 
+> **Home Assistant topology (2026-12-30):** the LIVE HA is the HAOS VM
+> (`homeassistant.glados-vm`, QEMU); its config lives inside the VM at
+> `/mnt/data/supervisor/homeassistant/`. The native `~/homeassistant/` install is
+> **dormant** and its launchd agent is disabled - editing its config has no effect
+> on the live instance. See `voice/README.md` (VM topology) and
+> `docs/scene-webhooks.md` (managing the live HA without SSH).
+
 ## Service inventory
 
 | Label | What it runs | Port | Status |
 |-------|--------------|------|--------|
-| `home-assistant` | Home Assistant (`venv/bin/hass --config ~/homeassistant/config`) | 8123 | ✅ running |
+| `homeassistant.glados-vm` | **Home Assistant Core - HAOS 2026.11.3 in QEMU** (`~/ha-vm/haos.qcow2`) - the LIVE instance | 8123 (hostfwd) | ✅ running |
+| `home-assistant` | Dormant native HA (`venv/bin/hass --config ~/homeassistant/config`) - cannot bind :8123 (VM owns it) | - | ⛔ disabled 2026-12-30, kept as spare (`~/homeassistant/DORMANT.txt`) |
 | `wyoming-openwakeword-wake` | `wake_word_satellite.py` (custom wake word + verification) | 10203 | ✅ running |
 | `wyoming-faster-whisper-stt` | wyoming-faster-whisper STT server | 10201 | ✅ running |
 | `wyoming-piper-tts` | wyoming-piper, plain Piper voices (fast TTS fallback) | 10200 | ✅ running |
@@ -66,8 +74,11 @@ launchctl kickstart -k gui/$U/home-assistant              # Home Assistant
 launchctl bootout    gui/$U/wyoming-omnivoice-tts
 launchctl bootstrap  gui/$U ~/Library/LaunchAgents/wyoming-omnivoice-tts.plist
 
-# Update Home Assistant (UI self-update is broken on this install):
-~/homeassistant/update-ha.sh          # pip -U homeassistant, then kickstart the agent
+# Update the LIVE Home Assistant: it is the HAOS VM - update via the HAOS
+# Supervisor/UI inside the VM, NOT via update-ha.sh (that is the dormant install).
+
+# (dormant native install - do not use for the live instance):
+# ~/homeassistant/update-ha.sh            # pip -U homeassistant, then kickstart the agent
 
 # Check status:
 launchctl print gui/$U/ha-always-listening | head -20
